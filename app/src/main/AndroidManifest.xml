@@ -1,10 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:allowBackup="true"
-        android:label="Anime Video Keyboard"
+        android:allowBackup="false"
+        android:label="VIBE KEYBOARD"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
-        android:supportsRtl="true">
-        <activity android:name=".MainActivity" android:exported="true">
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="false">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:screenOrientation="unspecified">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -12,7 +16,7 @@
         </activity>
         <service
             android:name=".AnimeKeyboardService"
-            android:label="Anime Video Keyboard"
+            android:label="VIBE KEYBOARD"
             android:permission="android.permission.BIND_INPUT_METHOD"
             android:exported="true">
             <intent-filter>
