@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build VIBE KEYBOARD APK
 
 on:
   push:
@@ -7,6 +7,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: vibe-keyboard-android-build
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -39,7 +43,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: anime-video-keyboard-debug-apk
+          name: vibe-keyboard-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
