@@ -10,7 +10,7 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
-import androidx.lifecycle.ViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -36,7 +36,7 @@ class VibeKeyboardService : InputMethodService(), LifecycleOwner {
     override fun onCreateInputView(): View {
         val root = FrameLayout(this).apply {
             setBackgroundColor(android.graphics.Color.rgb(9, 6, 17))
-            ViewTreeLifecycleOwner.set(this, this@VibeKeyboardService)
+            setViewTreeLifecycleOwner(this@VibeKeyboardService)
         }
         val video = PlayerView(this).apply {
             useController = false
