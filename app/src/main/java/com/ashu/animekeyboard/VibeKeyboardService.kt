@@ -70,7 +70,7 @@ class VibeKeyboardService : InputMethodService(), LifecycleOwner {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        if (serviceLifecycle.currentState == Lifecycle.State.CREATED || serviceLifecycle.currentState == Lifecycle.State.STOPPED) {
+        if (serviceLifecycle.currentState == Lifecycle.State.CREATED) {
             serviceLifecycle.handleLifecycleEvent(Lifecycle.Event.ON_START)
         }
         serviceLifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
