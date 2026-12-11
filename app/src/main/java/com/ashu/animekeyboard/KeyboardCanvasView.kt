@@ -6,8 +6,10 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.View
+import kotlin.math.max
 
 class KeyboardCanvasView(context: Context, private val onKey: (String) -> Unit) : View(context) {
+    private val density = resources.displayMetrics.density
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var shift = false
     private var symbols = false
@@ -22,47 +24,60 @@ class KeyboardCanvasView(context: Context, private val onKey: (String) -> Unit) 
     private val nums = listOf(
         listOf("1","2","3","4","5","6","7","8","9","0"),
         listOf("@","#","$","%","&","-","+","(",")","/"),
-        listOf("⇧","*","“","'",":",";","!","?","⌫"),
+        listOf("⇧","*","“","' ",":",";","!","?","⌫"),
         listOf("ABC",",","SPACE",".","↵")
     )
 
     private fun rows() = if (symbols) nums else letters
+    private fun dp(value: Float) = value * density
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val rowList = rows()
-        val gap = width * 0.012f
-        val top = height * 0.035f
-        val bottom = height * 0.035f
-        val rowGap = height * 0.025f
-        val rowHeight = (height - top - bottom - rowGap * 3) / 4f
+        val horizontalPad = dp(5f)
+        val gap = dp(5f)
+        val top = dp(8f)
+        val bottom = dp(8f)
+        val rowGap = dp(8f)
+        val rowHeight = max(dp(42f), (height - top - bottom - rowGap * 3f) / 4f)
 
         rowList.forEachIndexed { rowIndex, row ->
             val y = top + rowIndex * (rowHeight + rowGap)
-            val weights = row.map { key -> keyWeight(key) }
-            val available = width - gap * (row.size + 1)
-            var x = gap
+            val totalWeight = row.sumOf { keyWeight(it).toDouble() }.toFloat()
+            val available = width - horizontalPad * 2f - gap * (row.size - 1)
+            var x = horizontalPad
             row.forEachIndexed { index, raw ->
-                val keyWidth = available * weights[index] / weights.sum()
+                val keyWidth = available * keyWeight(raw) / totalWeight
                 val rect = RectF(x, y, x + keyWidth, y + rowHeight)
                 val pressed = downIndex == rowIndex * 20 + index
+                val special = raw in listOf("⇧", "⌫", "?123", "ABC", "↵")
                 paint.style = Paint.Style.FILL
-                paint.color = if (pressed) 0xFF9B72FF.toInt() else 0xCC171D35.toInt()
-                canvas.drawRoundRect(rect, 13f, 13f, paint)
+                paint.color = when {
+                    pressed -> 0xFF7654D8.toInt()
+                    special -> 0xCC343B55.toInt()
+                    else -> 0xCC20283D.toInt()
+                }
+                canvas.drawRoundRect(rect, dp(7f), dp(7f), paint)
                 paint.style = Paint.Style.STROKE
-                paint.strokeWidth = 1.2f
-                paint.color = if (pressed) 0xFFFFFFFF.toInt() else 0xFFB9A5FF.toInt()
-                canvas.drawRoundRect(rect, 13f, 13f, paint)
+                paint.strokeWidth = dp(1f)
+                paint.color = if (pressed) 0xFFE5D9FF.toInt() else 0x66FFFFFF
+                canvas.drawRoundRect(rect, dp(7f), dp(7f), paint)
+
                 paint.style = Paint.Style.FILL
                 paint.color = 0xFFFFFFFF.toInt()
                 paint.textAlign = Paint.Align.CENTER
-                paint.textSize = if (raw == "SPACE") 11f else if (raw == "?123" || raw == "ABC") 12f else 19f
+                paint.textSize = when (raw) {
+                    "SPACE" -> dp(13f)
+                    "?123", "ABC" -> dp(12f)
+                    "⇧", "⌫", "↵" -> dp(18f)
+                    else -> dp(19f)
+                }
                 val label = when {
                     raw == "SPACE" -> "English"
                     raw.length == 1 && raw[0].isLetter() && shift -> raw.uppercase()
-                    else -> raw
+                    else -> raw.trim()
                 }
-                val baseline = rect.centerY() - (paint.ascent() + paint.descent()) / 2
+                val baseline = rect.centerY() - (paint.ascent() + paint.descent()) / 2f
                 canvas.drawText(label, rect.centerX(), baseline, paint)
                 x += keyWidth + gap
             }
@@ -70,34 +85,55 @@ class KeyboardCanvasView(context: Context, private val onKey: (String) -> Unit) 
     }
 
     private fun keyWeight(key: String): Float = when (key) {
-        "SPACE" -> 4.3f
+        "SPACE" -> 4.1f
         "?123", "ABC", "↵", "⇧", "⌫" -> 1.45f
         else -> 1f
+    }
+
+    private fun keyAt(x: Float, y: Float): Pair<Int, String>? {
+        val rowList = rows()
+        val horizontalPad = dp(5f)
+        val gap = dp(5f)
+        val top = dp(8f)
+        val bottom = dp(8f)
+        val rowGap = dp(8f)
+        val rowHeight = max(dp(42f), (height - top - bottom - rowGap * 3f) / 4f)
+        val row = ((y - top) / (rowHeight + rowGap)).toInt()
+        if (row !in rowList.indices) return null
+        val rowY = top + row * (rowHeight + rowGap)
+        if (y < rowY || y > rowY + rowHeight) return null
+
+        val keys = rowList[row]
+        val totalWeight = keys.sumOf { keyWeight(it).toDouble() }.toFloat()
+        val available = width - horizontalPad * 2f - gap * (keys.size - 1)
+        var left = horizontalPad
+        keys.forEachIndexed { index, key ->
+            val w = available * keyWeight(key) / totalWeight
+            if (x >= left && x <= left + w) return (row * 20 + index) to key
+            left += w + gap
+        }
+        return null
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.action) {
             MotionEvent.ACTION_DOWN -> {
-                downIndex = findKeyIndex(event.x, event.y)
+                downIndex = keyAt(event.x, event.y)?.first ?: -1
                 invalidate()
                 return true
             }
             MotionEvent.ACTION_UP -> {
-                val index = findKeyIndex(event.x, event.y)
-                if (index >= 0 && index == downIndex) {
-                    val row = index / 20
-                    val col = index % 20
-                    val key = rows().getOrNull(row)?.getOrNull(col)
-                    if (key != null) {
-                        when (key) {
-                            "⇧" -> shift = !shift
-                            "?123", "ABC" -> symbols = !symbols
-                            "SPACE" -> onKey("SPACE")
-                            "⌫", "↵" -> onKey(key)
-                            else -> {
-                                onKey(if (shift && key.length == 1 && key[0].isLetter()) key.uppercase() else key)
-                                if (shift) shift = false
-                            }
+                val hit = keyAt(event.x, event.y)
+                if (hit != null && hit.first == downIndex) {
+                    when (hit.second) {
+                        "⇧" -> shift = !shift
+                        "?123", "ABC" -> symbols = !symbols
+                        "SPACE" -> onKey("SPACE")
+                        "⌫", "↵" -> onKey(hit.second)
+                        else -> {
+                            val value = if (shift && hit.second.length == 1 && hit.second[0].isLetter()) hit.second.uppercase() else hit.second
+                            onKey(value)
+                            if (shift) shift = false
                         }
                     }
                 }
@@ -112,26 +148,5 @@ class KeyboardCanvasView(context: Context, private val onKey: (String) -> Unit) 
             }
         }
         return true
-    }
-
-    private fun findKeyIndex(x: Float, y: Float): Int {
-        val rowList = rows()
-        val gap = width * 0.012f
-        val top = height * 0.035f
-        val bottom = height * 0.035f
-        val rowGap = height * 0.025f
-        val rowHeight = (height - top - bottom - rowGap * 3) / 4f
-        val row = ((y - top) / (rowHeight + rowGap)).toInt()
-        if (row !in 0..3) return -1
-        val keys = rowList[row]
-        val available = width - gap * (keys.size + 1)
-        var left = gap
-        val totalWeight = keys.sumOf { keyWeight(it).toDouble() }.toFloat()
-        for (i in keys.indices) {
-            val w = available * keyWeight(keys[i]) / totalWeight
-            if (x >= left && x <= left + w) return row * 20 + i
-            left += w + gap
-        }
-        return -1
     }
 }
