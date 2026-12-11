@@ -65,7 +65,7 @@ private fun VibeDashboard() {
         }
     }
 
-    val component = ComponentName(context, AnimeKeyboardService::class.java)
+    val component = ComponentName(context, VibeKeyboardService::class.java)
     val enabled = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_INPUT_METHODS)?.contains(component.flattenToString()) == true
     val selected = Settings.Secure.getString(context.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)?.contains(component.flattenToString()) == true
 
