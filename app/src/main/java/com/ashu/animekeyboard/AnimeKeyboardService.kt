@@ -3,6 +3,8 @@ package com.ashu.animekeyboard
 import android.inputmethodservice.InputMethodService
 import android.net.Uri
 import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -15,26 +17,32 @@ class AnimeKeyboardService : InputMethodService() {
     private var playerView: PlayerView? = null
     private var keyboardView: KeyboardCanvasView? = null
 
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    override fun onEvaluateFullscreenMode(): Boolean = false
+
     override fun onCreateInputView(): View {
-        val density = resources.displayMetrics.density
         val root = FrameLayout(this).apply {
-            setBackgroundColor(0xFF101426.toInt())
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                (270 * density).toInt()
+            setBackgroundColor(0xFF151A2B.toInt())
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(276)
             )
+            minimumHeight = dp(276)
         }
+
         val video = PlayerView(this).apply {
             useController = false
             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-            setShutterBackgroundColor(0xFF101426.toInt())
-            alpha = 0.72f
+            setShutterBackgroundColor(0xFF151A2B.toInt())
+            alpha = 0.78f
         }
         playerView = video
         root.addView(video, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
+
         val keys = KeyboardCanvasView(this) { key -> handleKey(key) }
         keyboardView = keys
         root.addView(keys, FrameLayout.LayoutParams(
@@ -44,7 +52,7 @@ class AnimeKeyboardService : InputMethodService() {
         return root
     }
 
-    override fun onStartInputView(info: android.view.inputmethod.EditorInfo?, restarting: Boolean) {
+    override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         startBackgroundVideo()
         keyboardView?.invalidate()
