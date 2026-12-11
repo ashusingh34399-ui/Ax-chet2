@@ -22,7 +22,7 @@ class KeyboardCanvasView(context: Context, private val onKey: (String) -> Unit) 
     private val nums = listOf(
         listOf("1","2","3","4","5","6","7","8","9","0"),
         listOf("@","#","$","%","&","-","+","(",")","/"),
-        listOf("⇧","*","\\"","'",":",";","!","?","⌫"),
+        listOf("⇧","*","“","'",":",";","!","?","⌫"),
         listOf("ABC",",","SPACE",".","↵")
     )
 
@@ -126,8 +126,9 @@ class KeyboardCanvasView(context: Context, private val onKey: (String) -> Unit) 
         val keys = rowList[row]
         val available = width - gap * (keys.size + 1)
         var left = gap
+        val totalWeight = keys.sumOf { keyWeight(it).toDouble() }.toFloat()
         for (i in keys.indices) {
-            val w = available * keyWeight(keys[i]) / keys.sumOf { keyWeight(it).toDouble() }.toFloat()
+            val w = available * keyWeight(keys[i]) / totalWeight
             if (x >= left && x <= left + w) return row * 20 + i
             left += w + gap
         }
