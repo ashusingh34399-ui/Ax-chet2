@@ -7,13 +7,24 @@ import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.ViewTreeLifecycleOwner
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 
-class VibeKeyboardService : InputMethodService() {
+class VibeKeyboardService : InputMethodService(), LifecycleOwner {
+    private val serviceLifecycle = LifecycleRegistry(this)
+    override val lifecycle: Lifecycle get() = serviceLifecycle
+
+    override fun onCreate() {
+        super.onCreate()
+        serviceLifecycle.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+    }
     private var player: ExoPlayer? = null
     private var playerView: PlayerView? = null
     private var composeView: ComposeView? = null
@@ -23,7 +34,10 @@ class VibeKeyboardService : InputMethodService() {
     override fun onEvaluateFullscreenMode(): Boolean = false
 
     override fun onCreateInputView(): View {
-        val root = FrameLayout(this).apply { setBackgroundColor(android.graphics.Color.rgb(9, 6, 17)) }
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(android.graphics.Color.rgb(9, 6, 17))
+            ViewTreeLifecycleOwner.set(this, this@VibeKeyboardService)
+        }
         val video = PlayerView(this).apply {
             useController = false
             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
@@ -56,6 +70,10 @@ class VibeKeyboardService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        if (serviceLifecycle.currentState == Lifecycle.State.CREATED || serviceLifecycle.currentState == Lifecycle.State.STOPPED) {
+            serviceLifecycle.handleLifecycleEvent(Lifecycle.Event.ON_START)
+        }
+        serviceLifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
         startBackgroundVideo()
         composeView?.requestLayout()
     }
@@ -128,6 +146,12 @@ class VibeKeyboardService : InputMethodService() {
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
         player?.pause()
+        if (serviceLifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            serviceLifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+        }
+        if (serviceLifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            serviceLifecycle.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+        }
     }
 
     private fun releasePlayer() {
@@ -138,6 +162,9 @@ class VibeKeyboardService : InputMethodService() {
 
     override fun onDestroy() {
         releasePlayer()
+        if (serviceLifecycle.currentState != Lifecycle.State.DESTROYED) {
+            serviceLifecycle.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
+        }
         super.onDestroy()
     }
 }
